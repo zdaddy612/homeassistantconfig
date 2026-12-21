@@ -28,3 +28,8 @@ Click save.
 On the Overview tab in Home Assistant, click edit, add favorite, choose Grow Stage. Save and return to Overview.
 
 From Overview tab you can select Grow Stages, the VPD Min and Max will update then the automation will update the Spider Farmer Card's Environment tab.
+
+# note
+You can also install the blueprint from Settings > Automations & Scenes > Blueprints > import from url https://raw.githubusercontent.com/zdaddy612/homeassistantconfig/refs/heads/main/blueprints/automation/spider_farmer/grow_stage_vpd_panel_humidity.yaml
+
+You still need to add modify your existing helpers.yaml and configuration.yaml if you install via the link.
