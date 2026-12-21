@@ -1,0 +1,53 @@
+# Consolidated Home Assistant helpers.
+#
+# Load from configuration.yaml with:
+#
+#   homeassistant:
+#     packages:
+#       helpers: !include ha-consolidated/helpers.yaml
+#
+# Notes:
+# - These were converted from UI helper state dumps. Delete the existing
+#   UI-created helpers with the same entity IDs first, or Home Assistant will
+#   report duplicate entity IDs.
+# - YAML-defined helpers are not editable from the UI (their `editable`
+#   attribute becomes false). Use `initial` values below as the starting state.
+
+input_boolean:
+  tent_humidity_lockout:
+    name: "Tent Humidity Lockout "
+    initial: off
+  tent_temperature_lockout:
+    name: Tent Temperature Lockout
+    initial: off
+
+input_number:
+  grow_tent_vpd_target_min:
+    name: VPD Target Min
+    min: 0.6
+    max: 1.35
+    step: 0.05
+    mode: slider
+    unit_of_measurement: kPa
+    device_class: atmospheric_pressure
+    initial: .8
+  grow_tent_vpd_target_max:
+    name: VPD Target Max
+    min: .8
+    max: 1.5
+    step: 0.05
+    mode: slider
+    unit_of_measurement: kPa
+    device_class: atmospheric_pressure
+    initial: 1.25
+input_select:
+  grow_stage:
+    name: Grow stage
+    options:
+      - Germination seedling clone
+      - Early veg
+      - Late veg
+      - Early flower
+      - Mid flower
+      - Late flower
+    initial: Germination seedling clone
