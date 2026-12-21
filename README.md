@@ -3,7 +3,7 @@ Spider Farmer Bridge is required. https://github.com/cobragt2000/spider_farmer_b
 
 Download configurations.yaml, helpers.yaml and blueprints/automation/spider_farmer/grow_stage_vpd_panel_humidity.yaml. 
 
-Home Assistant > Apps > File Editor > upload the two yaml configs to root, third goes into the blueprints/automation/spider_farmer/ directory. 
+Home Assistant > Apps > File Editor > upload/append the two yaml configs to root, third goes into the blueprints/automation/spider_farmer/ directory. 
 
 Reload config (Home Assistant Settings Quick Reboot.)
 
