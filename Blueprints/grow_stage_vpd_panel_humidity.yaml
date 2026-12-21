@@ -1,1 +1,386 @@
+blueprint:
+  name: Grow Stage VPD Targets and Panel Humidity Target (Day/Night)
+  description: >
+    Sets leaf-VPD target min/max from a Grow Stage Selector Helper, then
+    computes a panel/room humidity target (RH %) from the VPD target midpoint
+    and the current air temperature. Writes the result to a day or night
+    humidity target entity (e.g. Spider Farmer / AC Infinity panel day/night
+    setpoints) based on the selected AM/PM day window.
 
+    Formula (leaf VPD): RH = (SVP(T_leaf) - VPD_target) / SVP(T_air) * 100,
+    where T_leaf = T_air - leaf_offset. SVP uses the Tetens equation (kPa).
+  domain: automation
+  input:
+    grow_stage_entity:
+      name: Grow Stage Selector Helper
+      description: >-
+        input_select helper for the current grow stage (e.g. Germination, Seedling,
+        Clone, Early flower, Mid flower, Late flower).
+      selector:
+        entity:
+          domain: input_select
+
+    vpd_target_min_entity:
+      name: VPD Target Min Helper
+      description: input_number helper that stores the current minimum leaf-VPD target (kPa).
+      selector:
+        entity:
+          domain: input_number
+
+    vpd_target_max_entity:
+      name: VPD Target Max Helper
+      description: input_number helper that stores the current maximum leaf-VPD target (kPa).
+      selector:
+        entity:
+          domain: input_number
+
+    air_temperature_sensor:
+      name: Air temperature sensor
+      description: Temperature sensor used to derive the humidity target (°F or °C).
+      selector:
+        entity:
+          domain: sensor
+          device_class: temperature
+
+    day_humidity_target_entity:
+      name: Day humidity target entity
+      description: >-
+        number/input_number entity for the daytime panel humidity setpoint (% RH),
+        e.g. number.sf_dp1_env_humi_day.
+      selector:
+        entity:
+          domain:
+            - number
+            - input_number
+
+    night_humidity_target_entity:
+      name: Night humidity target entity
+      description: >-
+        number/input_number entity for the nighttime panel humidity setpoint (% RH),
+        e.g. number.sf_dp1_env_humi_night.
+      selector:
+        entity:
+          domain:
+            - number
+            - input_number
+
+    day_start_time:
+      name: Day start time
+      description: Time when the day humidity target becomes active.
+      default: "06:00:00"
+      selector:
+        time: {}
+
+    day_end_time:
+      name: Day end time
+      description: Time when the night humidity target becomes active.
+      default: "18:00:00"
+      selector:
+        time: {}
+
+    leaf_temperature_offset:
+      name: Leaf temperature offset
+      description: >-
+        How many degrees cooler the leaf is than air (used for leaf VPD). Use the same
+        unit as your temperature sensor (e.g. 2 for °F, or 1.1 for °C).
+      default: 2
+      selector:
+        number:
+          min: -5
+          max: 10
+          step: 0.1
+          mode: box
+
+    leaf_temperature_offset_unit:
+      name: Leaf offset unit
+      description: Unit of the leaf temperature offset value above.
+      default: F
+      selector:
+        select:
+          options:
+            - label: "°F"
+              value: F
+            - label: "°C"
+              value: C
+
+    germination_vpd_min:
+      name: Germination VPD min (kPa)
+      default: 0.4
+      selector:
+        number: {min: 0.2, max: 2.5, step: 0.05, mode: box, unit_of_measurement: kPa}
+    germination_vpd_max:
+      name: Germination VPD max (kPa)
+      default: 0.8
+      selector:
+        number: {min: 0.2, max: 2.5, step: 0.05, mode: box, unit_of_measurement: kPa}
+
+    seedling_vpd_min:
+      name: Seedling VPD min (kPa)
+      default: 0.4
+      selector:
+        number: {min: 0.2, max: 2.5, step: 0.05, mode: box, unit_of_measurement: kPa}
+    seedling_vpd_max:
+      name: Seedling VPD max (kPa)
+      default: 0.8
+      selector:
+        number: {min: 0.2, max: 2.5, step: 0.05, mode: box, unit_of_measurement: kPa}
+
+    clone_vpd_min:
+      name: Clone VPD min (kPa)
+      default: 0.4
+      selector:
+        number: {min: 0.2, max: 2.5, step: 0.05, mode: box, unit_of_measurement: kPa}
+    clone_vpd_max:
+      name: Clone VPD max (kPa)
+      default: 0.8
+      selector:
+        number: {min: 0.2, max: 2.5, step: 0.05, mode: box, unit_of_measurement: kPa}
+
+    early_flower_vpd_min:
+      name: Early flower VPD min (kPa)
+      default: 1.15
+      selector:
+        number: {min: 0.2, max: 2.5, step: 0.05, mode: box, unit_of_measurement: kPa}
+    early_flower_vpd_max:
+      name: Early flower VPD max (kPa)
+      default: 1.25
+      selector:
+        number: {min: 0.2, max: 2.5, step: 0.05, mode: box, unit_of_measurement: kPa}
+
+    mid_flower_vpd_min:
+      name: Mid flower VPD min (kPa)
+      default: 1.25
+      selector:
+        number: {min: 0.2, max: 2.5, step: 0.05, mode: box, unit_of_measurement: kPa}
+    mid_flower_vpd_max:
+      name: Mid flower VPD max (kPa)
+      default: 1.35
+      selector:
+        number: {min: 0.2, max: 2.5, step: 0.05, mode: box, unit_of_measurement: kPa}
+
+    late_flower_vpd_min:
+      name: Late flower VPD min (kPa)
+      default: 1.35
+      selector:
+        number: {min: 0.2, max: 2.5, step: 0.05, mode: box, unit_of_measurement: kPa}
+    late_flower_vpd_max:
+      name: Late flower VPD max (kPa)
+      default: 1.45
+      selector:
+        number: {min: 0.2, max: 2.5, step: 0.05, mode: box, unit_of_measurement: kPa}
+
+    min_humidity:
+      name: Minimum humidity target (%)
+      description: Clamp the computed humidity target to at least this value.
+      default: 35
+      selector:
+        number: {min: 0, max: 100, step: 1, mode: slider, unit_of_measurement: "%"}
+    max_humidity:
+      name: Maximum humidity target (%)
+      description: Clamp the computed humidity target to at most this value.
+      default: 75
+      selector:
+        number: {min: 0, max: 100, step: 1, mode: slider, unit_of_measurement: "%"}
+
+mode: restart
+
+triggers:
+  - trigger: state
+    entity_id: !input grow_stage_entity
+    id: stage_change
+  - trigger: homeassistant
+    event: start
+    id: startup
+  - trigger: state
+    entity_id: !input air_temperature_sensor
+    id: temp_change
+  - trigger: state
+    entity_id:
+      - !input vpd_target_min_entity
+      - !input vpd_target_max_entity
+    id: target_change
+  - trigger: time
+    at: !input day_start_time
+    id: day_switch
+  - trigger: time
+    at: !input day_end_time
+    id: day_switch
+  - trigger: time_pattern
+    minutes: "/5"
+    id: periodic
+
+variables:
+  grow_stage_entity: !input grow_stage_entity
+  vpd_target_min_entity: !input vpd_target_min_entity
+  vpd_target_max_entity: !input vpd_target_max_entity
+  air_temperature_sensor: !input air_temperature_sensor
+  day_humidity_target_entity: !input day_humidity_target_entity
+  night_humidity_target_entity: !input night_humidity_target_entity
+  day_start_time: !input day_start_time
+  day_end_time: !input day_end_time
+  leaf_temperature_offset: !input leaf_temperature_offset
+  leaf_temperature_offset_unit: !input leaf_temperature_offset_unit
+  germination_vpd_min: !input germination_vpd_min
+  germination_vpd_max: !input germination_vpd_max
+  seedling_vpd_min: !input seedling_vpd_min
+  seedling_vpd_max: !input seedling_vpd_max
+  clone_vpd_min: !input clone_vpd_min
+  clone_vpd_max: !input clone_vpd_max
+  early_flower_vpd_min: !input early_flower_vpd_min
+  early_flower_vpd_max: !input early_flower_vpd_max
+  mid_flower_vpd_min: !input mid_flower_vpd_min
+  mid_flower_vpd_max: !input mid_flower_vpd_max
+  late_flower_vpd_min: !input late_flower_vpd_min
+  late_flower_vpd_max: !input late_flower_vpd_max
+  min_humidity: !input min_humidity
+  max_humidity: !input max_humidity
+
+actions:
+  # 1) When stage changes (or on startup), push the stage's VPD targets to the helpers.
+  - if:
+      - condition: trigger
+        id:
+          - stage_change
+          - startup
+    then:
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ states(grow_stage_entity) | lower == 'germination' }}"
+            sequence:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input vpd_target_max_entity
+                data:
+                  value: "{{ germination_vpd_max }}"
+              - action: input_number.set_value
+                target:
+                  entity_id: !input vpd_target_min_entity
+                data:
+                  value: "{{ germination_vpd_min }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ states(grow_stage_entity) | lower == 'seedling' }}"
+            sequence:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input vpd_target_max_entity
+                data:
+                  value: "{{ seedling_vpd_max }}"
+              - action: input_number.set_value
+                target:
+                  entity_id: !input vpd_target_min_entity
+                data:
+                  value: "{{ seedling_vpd_min }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ states(grow_stage_entity) | lower == 'clone' }}"
+            sequence:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input vpd_target_max_entity
+                data:
+                  value: "{{ clone_vpd_max }}"
+              - action: input_number.set_value
+                target:
+                  entity_id: !input vpd_target_min_entity
+                data:
+                  value: "{{ clone_vpd_min }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ states(grow_stage_entity) | lower == 'early flower' }}"
+            sequence:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input vpd_target_max_entity
+                data:
+                  value: "{{ early_flower_vpd_max }}"
+              - action: input_number.set_value
+                target:
+                  entity_id: !input vpd_target_min_entity
+                data:
+                  value: "{{ early_flower_vpd_min }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ states(grow_stage_entity) | lower == 'mid flower' }}"
+            sequence:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input vpd_target_max_entity
+                data:
+                  value: "{{ mid_flower_vpd_max }}"
+              - action: input_number.set_value
+                target:
+                  entity_id: !input vpd_target_min_entity
+                data:
+                  value: "{{ mid_flower_vpd_min }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ states(grow_stage_entity) | lower == 'late flower' }}"
+            sequence:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input vpd_target_max_entity
+                data:
+                  value: "{{ late_flower_vpd_max }}"
+              - action: input_number.set_value
+                target:
+                  entity_id: !input vpd_target_min_entity
+                data:
+                  value: "{{ late_flower_vpd_min }}"
+
+  # 2) Compute panel humidity target from VPD target midpoint and air temperature.
+  - variables:
+      t_air_raw: "{{ states(air_temperature_sensor) | float(none) }}"
+      t_unit: "{{ state_attr(air_temperature_sensor, 'unit_of_measurement') | default('°F') }}"
+      vpd_min: "{{ states(vpd_target_min_entity) | float(none) }}"
+      vpd_max: "{{ states(vpd_target_max_entity) | float(none) }}"
+
+  - condition: template
+    value_template: >
+      {{ t_air_raw is not none and vpd_min is not none and vpd_max is not none
+         and vpd_max > vpd_min }}
+
+  - variables:
+      t_air_c: >
+        {% if t_unit == '°F' %}
+          {{ (t_air_raw - 32) * 5 / 9 }}
+        {% else %}
+          {{ t_air_raw }}
+        {% endif %}
+      offset_c: >
+        {% if leaf_temperature_offset_unit == 'F' %}
+          {{ leaf_temperature_offset * 5 / 9 }}
+        {% else %}
+          {{ leaf_temperature_offset }}
+        {% endif %}
+      vpd_target: "{{ (vpd_min + vpd_max) / 2 }}"
+
+  - variables:
+      t_leaf_c: "{{ t_air_c - offset_c }}"
+      svp_air: "{{ 0.6108 * (2.718281828459045 ** ((17.27 * t_air_c) / (t_air_c + 237.3))) }}"
+      svp_leaf: "{{ 0.6108 * (2.718281828459045 ** ((17.27 * t_leaf_c) / (t_leaf_c + 237.3))) }}"
+
+  - variables:
+      rh_target: >
+        {% set rh = ((svp_leaf - vpd_target) / svp_air) * 100 %}
+        {{ [max_humidity, [min_humidity, rh] | max] | min | round(0) | int }}
+
+  - condition: template
+    value_template: "{{ rh_target is number and rh_target >= 0 and rh_target <= 100 }}"
+
+  - variables:
+      is_day: >
+        {{ today_at(day_start_time) <= now() < today_at(day_end_time) }}
+      target_entity: "{{ day_humidity_target_entity if is_day else night_humidity_target_entity }}"
+      current_target: "{{ states(target_entity) | float(none) }}"
+
+  # Only update when the target changes by >= 1% to avoid unnecessary writes.
+  - condition: template
+    value_template: "{{ current_target is none or (current_target - rh_target) | abs >= 1 }}"
+
+  - action: number.set_value
+    target:
+      entity_id: "{{ target_entity }}"
+    data:
+      value: "{{ rh_target }}"
