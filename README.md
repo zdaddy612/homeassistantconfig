@@ -15,11 +15,13 @@ VPD Target Min Helper = Target VPD Min.
 
 VPD Target Max Helper = Target VPD Max.
 
-Air Temp Sensor choose your air temp sensor entity, mine is Temperature.
+Air Temp Sensor choose your air temp sensor entity.
 
-Daytime Humidity target entity = Humidity Target Day.
+Daytime Humidity target entity = Humidity Target Day. This value will only update during your daylight hours.
 
-Night humidity target entity = Humidity Target Night.
+Night humidity target entity = Humidity Target Night. This value will only update during night hours. 
+
+Set your daytime hours and VPD ranges for each stage. 
 
 Click save.
 
