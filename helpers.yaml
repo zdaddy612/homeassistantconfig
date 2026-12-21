@@ -13,14 +13,6 @@
 # - YAML-defined helpers are not editable from the UI (their `editable`
 #   attribute becomes false). Use `initial` values below as the starting state.
 
-input_boolean:
-  tent_humidity_lockout:
-    name: "Tent Humidity Lockout "
-    initial: off
-  tent_temperature_lockout:
-    name: Tent Temperature Lockout
-    initial: off
-
 input_number:
   grow_tent_vpd_target_min:
     name: VPD Target Min
