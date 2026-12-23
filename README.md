@@ -72,6 +72,69 @@ On the Overview tab in Home Assistant, click edit, add favorite, choose Grow Sta
 
 From Overview tab you can select Grow Stages, the VPD Min and Max will update then the automation will update the Spider Farmer Card's Environment tab.
 
+# edit 12/23/2026 two additional helpers needed in case HA reboots. 
+grow stage will revert if HA reboots. add these two additional helpers. 
+
+```yaml
+alias: Grow Stage - Save Backup
+description: >-
+  Saves the selected grow stage whenever it changes, but only after the startup
+  restore has completed so the boot default never overwrites the backup.
+triggers:
+  - trigger: state
+    entity_id: input_select.grow_stage
+conditions:
+  - condition: state
+    entity_id: input_boolean.grow_stage_restored
+    state: 'on'
+  - condition: template
+    value_template: >-
+      {{ states('input_select.grow_stage') in
+      state_attr('input_select.grow_stage', 'options') }}
+actions:
+  - action: input_text.set_value
+    target:
+      entity_id: input_text.grow_stage_backup
+    data:
+      value: '{{ states(''input_select.grow_stage'') }}'
+mode: restart
+```
+
+```yaml
+alias: Grow Stage - Restore After Reboot
+description: >-
+  Restores the saved grow stage on Home Assistant start or whenever the startup
+  guard is reset by a YAML reload. Keeps backup saving locked until a valid
+  saved stage is restored.
+triggers:
+  - trigger: homeassistant
+    event: start
+  - trigger: state
+    entity_id: input_boolean.grow_stage_restored
+    to: 'off'
+  - trigger: time_pattern
+    minutes: /5
+conditions:
+  - condition: state
+    entity_id: input_boolean.grow_stage_restored
+    state: 'off'
+actions:
+  - wait_template: >-
+      {{ states('input_text.grow_stage_backup') in
+      state_attr('input_select.grow_stage', 'options') }}
+    timeout: '00:05:00'
+    continue_on_timeout: false
+  - action: input_select.select_option
+    target:
+      entity_id: input_select.grow_stage
+    data:
+      option: '{{ states(''input_text.grow_stage_backup'') }}'
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.grow_stage_restored
+mode: single
+```
+
 # note
 You can also install the blueprint from Settings > Automations & Scenes > Blueprints > import from url https://community.home-assistant.io/t/humidity-control-based-on-vpd/1040638
 
